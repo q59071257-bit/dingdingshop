@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>冰箱物品管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --fridge-blue: #2a5c8b;
+            --fridge-light-blue: #4a90e2;
+            --freezer-blue: #1a3c66;
+            --freezer-light-blue: #2a5c8b;
+            --fridge-bg: #e6f7ff;
+            --fridge-white: #ffffff;
+            --fridge-border: #c0d7ef;
+            --text-dark: #1a3c66;
+            --text-light: #4a6fa5;
+            --section-bg: #f8fbff;
+            --search-highlight: #ffeb3b;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background-color: var(--fridge-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 10px;
+            min-height: 100vh;
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+        
+        /* 顶部标题 */
+        .mobile-header {
+            text-align: center;
+            margin-bottom: 15px;
+            width: 100%;
+            padding: 0 5px;
+        }
+        
+        .mobile-header h1 {
+            color: var(--fridge-blue);
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .mobile-header p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+        
+        /* 标签式导航 */
+        .app-selector {
+            display: flex;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 15px;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .app-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-light);
+            background-color: #f5faff;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .app-tab.active {
+            color: var(--fridge-blue);
+            background-color: white;
+            border-bottom: 3px solid var(--fridge-light-blue);
+        }
+        
+        /* 冰箱容器 */
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--fridge-white);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+            border: 5px solid var(--fridge-border);
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .app-container.active {
+            display: block;
+        }
+        
+        /* 冰箱部分 */
+        .fridge-section {
+            padding: 20px 15px;
+            position: relative;
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            color: var(--fridge-blue);
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #d1e7ff;
+        }
+        
+        .section-title i {
+            margin-right: 10px;
+            color: var(--fridge-light-blue);
+        }
+        
+        /* 物品分类容器 */
+        .category-container {
+            background-color: var(--section-bg);
+            border-radius: 10px;
+            padding: 0;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .category-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background-color: #e6f2ff;
+            cursor: pointer;
+            border-bottom: 1px solid #d1e7ff;
+        }
+        
+        .category-header h3 {
+            font-size: 1.1rem;
+            color: var(--fridge-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .category-toggle {
+            color: var(--text-light);
+            transition: transform 0.3s ease;
+        }
+        
+        .category-toggle.collapsed {
+            transform: rotate(180deg);
+        }
+        
+        .category-content {
+            padding: 15px;
+        }
+        
+        .category-content.collapsed {
+            display: none;
+        }
+        
+        /* 物品列表 */
+        .item-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        @media (min-width: 380px) {
+            .item-list {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        /* 物品项 */
+        .item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e1eeff;
+            position: relative;
+            min-height: 70px;
+            justify-content: center;
+        }
+        
+        .item:active {
+            transform: scale(0.98);
+            background-color: #f5faff;
+        }
+        
+        .item-name {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        
+        .item-quantity {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            background-color: #f0f8ff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-top: 5px;
+        }
+        
+        /* 物品位置标签 */
+        .item-location {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background-color: var(--fridge-light-blue);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        /* 搜索结果显示位置信息 */
+        .search-result .item-location {
+            display: block;
+        }
+        
+        /* 冰柜特定样式 */
+        .freezer-section {
+            background: linear-gradient(to bottom, #edf5ff, #e2efff);
+        }
+        
+        .freezer-section .section-title {
+            color: var(--freezer-blue);
+            border-bottom: 2px solid #b3d9ff;
+        }
+        
+        .freezer-section .category-header {
+            background-color: #d9ecff;
+        }
+        
+        .freezer-section .item {
+            border: 1px solid #d1e7ff;
+        }
+        
+        /* 搜索结果容器 */
+        .search-results-container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--fridge-white);
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+            border: 5px solid var(--fridge-border);
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .search-results-container.active {
+            display: block;
+        }
+        
+        .search-results-header {
+            padding: 15px;
+            background-color: #e6f2ff;
+            border-bottom: 1px solid #d1e7ff;
+        }
+        
+        .search-results-header h2 {
+            color: var(--fridge-blue);
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .search-results-content {
+            padding: 15px;
+        }
+        
+        .search-results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        @media (min-width: 380px) {
+            .search-results-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        /* 搜索结果中的物品项 */
+        .search-result-item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e1eeff;
+            position: relative;
+            min-height: 80px;
+            justify-content: center;
+        }
+        
+        .search-result-item:active {
+            transform: scale(0.98);
+            background-color: #f5faff;
+        }
+        
+        .search-result-item .item-name {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.95rem;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        
+        .search-result-item .item-quantity {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            background-color: #f0f8ff;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-top: 5px;
+        }
+        
+        .search-result-item .item-location {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background-color: var(--fridge-light-blue);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            display: block;
+        }
+        
+        /* 底部信息 */
+        .mobile-footer {
+            text-align: center;
+            color: var(--text-light);
+            font-size: 0.8rem;
+            line-height: 1.4;
+            padding: 12px 10px;
+            border-top: 1px solid #d1e7ff;
+            width: 100%;
+            max-width: 500px;
+        }
+        
+        /* 搜索栏 */
+        .search-container {
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 12px 40px 12px 12px;
+            border: 2px solid #d1e7ff;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            background-color: white;
+            color: var(--text-dark);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: var(--fridge-light-blue);
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+        
+        /* 清除搜索按钮 */
+        .clear-search {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            font-size: 1rem;
+            cursor: pointer;
+            display: none;
+        }
+        
+        .search-box:not(:placeholder-shown) + .search-icon + .clear-search {
+            display: block;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 30px 15px;
+            color: var(--text-light);
+        }
+        
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #c0d7ef;
+        }
+        
+        /* 高亮搜索结果 */
+        .highlight {
+            background-color: var(--search-highlight);
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+        
+        /* 滚动条优化 */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c0d7ef;
+            border-radius: 10px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a0bcd9;
+        }
+    </style>
+</head>
+<body>
+    <!-- 移动端标题 -->
+    <div class="mobile-header">
+        <h1><i class="fas fa-snowflake"></i> 冰箱物品管理</h1>
+        <p>搜索时直接显示物品位置，无需点击查看</p>
+    </div>
+    
+    <!-- 搜索栏 -->
+    <div class="search-container">
+        <input type="text" class="search-box" id="searchBox" placeholder="搜索冰箱/冰柜中的物品...">
+        <i class="fas fa-search search-icon"></i>
+        <div class="clear-search" id="clearSearch">
+            <i class="fas fa-times"></i>
+        </div>
+    </div>
+    
+    <!-- 应用选择器 -->
+    <div class="app-selector">
+        <div class="app-tab active" data-target="fridge">
+            <i class="fas fa-refrigerator"></i> 冰箱
+        </div>
+        <div class="app-tab" data-target="freezer">
+            <i class="fas fa-icicles"></i> 冰柜
+        </div>
+    </div>
+    
+    <!-- 搜索结果容器 -->
+    <div class="search-results-container" id="search-results-container">
+        <div class="search-results-header">
+            <h2><i class="fas fa-search"></i> 搜索结果</h2>
+        </div>
+        <div class="search-results-content">
+            <div class="search-results-grid" id="search-results-grid">
+                <!-- 搜索结果将通过JavaScript动态生成 -->
+            </div>
+            <div class="empty-state" id="search-empty-state">
+                <i class="fas fa-search"></i>
+                <p>没有找到匹配的物品</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 冰箱容器 -->
+    <div class="app-container active" id="fridge-container">
+        <!-- 冷藏室（中层） -->
+        <div class="fridge-section">
+            <div class="section-title">
+                <i class="fas fa-door-closed"></i> 冷藏室（中层）
+            </div>
+            
+            <div class="category-container">
+                <div class="category-header" data-category="middle">
+                    <h3><i class="fas fa-layer-group"></i> 冷藏室中层物品</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="middle-category">
+                    <div class="item-list">
+                        <!-- 中层物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 冷冻室 -->
+        <div class="fridge-section freezer-section">
+            <div class="section-title">
+                <i class="fas fa-icicles"></i> 冷冻室
+            </div>
+            
+            <!-- 冷冻室第一层 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer1">
+                    <h3><i class="fas fa-layer-group"></i> 冷冻室第一层</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer1-category">
+                    <div class="item-list">
+                        <!-- 第一层物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冷冻室第二层 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer2">
+                    <h3><i class="fas fa-layer-group"></i> 冷冻室第二层</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer2-category">
+                    <div class="item-list">
+                        <!-- 第二层物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冷冻室第三层 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer3">
+                    <h3><i class="fas fa-layer-group"></i> 冷冻室第三层</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer3-category">
+                    <div class="item-list">
+                        <!-- 第三层物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 冰柜容器 -->
+    <div class="app-container" id="freezer-container">
+        <div class="fridge-section freezer-section">
+            <div class="section-title">
+                <i class="fas fa-snowflake"></i> 冰柜
+            </div>
+            
+            <!-- 冰柜上层 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer-top">
+                    <h3><i class="fas fa-layer-group"></i> 冰柜上层</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer-top-category">
+                    <div class="item-list">
+                        <!-- 上层物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冰柜下层上半部分 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer-bottom-top">
+                    <h3><i class="fas fa-layer-group"></i> 冰柜下层上半</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer-bottom-top-category">
+                    <div class="item-list">
+                        <!-- 下层上半物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冰柜下层下半部分 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer-bottom-bottom">
+                    <h3><i class="fas fa-layer-group"></i> 冰柜下层下半</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer-bottom-bottom-category">
+                    <div class="item-list">
+                        <!-- 下层下半物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冰柜右侧上半部分 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer-right-top">
+                    <h3><i class="fas fa-layer-group"></i> 冰柜右侧上半</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer-right-top-category">
+                    <div class="item-list">
+                        <!-- 右侧上半物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 冰柜右侧下半部分 -->
+            <div class="category-container">
+                <div class="category-header" data-category="freezer-right-bottom">
+                    <h3><i class="fas fa-layer-group"></i> 冰柜右侧下半</h3>
+                    <i class="fas fa-chevron-up category-toggle"></i>
+                </div>
+                <div class="category-content" id="freezer-right-bottom-category">
+                    <div class="item-list">
+                        <!-- 右侧下半物品将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部信息 -->
+    <div class="mobile-footer">
+        <p><i class="fas fa-info-circle"></i> 搜索时直接显示物品位置，点击分类标题展开/折叠</p>
+    </div>
+
+    <script>
+        // 定义冰箱物品数据
+        const fridgeItems = {
+            // 冷藏室中层
+            middle: [
+                { name: "肉松贝果", quantity: 3 },
+                { name: "汉堡胚", quantity: 4 },
+                { name: "恰巴塔", quantity: 1 },
+                { name: "玉米包", quantity: "" },
+                { name: "黄油块", quantity: 9 },
+                { name: "马苏里拉芝士", quantity: "" },
+                { name: "鲷鱼烧", quantity: "" },
+                { name: "肠", quantity: 3 },
+                { name: "牛肉片", quantity: "" },
+                { name: "鳗鱼肉", quantity: "" },
+                { name: "牛肋条", quantity: "" },
+                { name: "虾仁", quantity: "" },
+                { name: "锅贴", quantity: "" },
+                { name: "虾饼", quantity: "" },
+                { name: "墨西哥卷饼", quantity: "" },
+                { name: "糍粑", quantity: 2 }
+            ],
+            
+            // 冷冻室第一层
+            freezer1: [
+                { name: "未知肉", quantity: "棒槌岛袋" },
+                { name: "排骨", quantity: "" },
+                { name: "牛肉片", quantity: 3 },
+                { name: "猪肉沫", quantity: 2 },
+                { name: "梅肉", quantity: 5 },
+                { name: "里脊", quantity: 2 }
+            ],
+            
+            // 冷冻室第二层
+            freezer2: [
+                { name: "狗汤圆", quantity: 2 },
+                { name: "板栗", quantity: 2 },
+                { name: "荔浦芋头", quantity: 6 },
+                { name: "虾皮", quantity: 3 },
+                { name: "姜片", quantity: 1 },
+                { name: "粽子", quantity: 2 },
+                { name: "花玉米", quantity: 1 },
+                { name: "饼子", quantity: "半个*3" },
+                { name: "黑饭团子", quantity: 1 }
+            ],
+            
+            // 冷冻室第三层
+            freezer3: [
+                { name: "云吞皮", quantity: 3 },
+                { name: "云吞面", quantity: 3 },
+                { name: "熟牛肉", quantity: 2 },
+                { name: "肉沫", quantity: 1 },
+                { name: "剩的肥牛片", quantity: 3 },
+                { name: "切片面包", quantity: 1 }
+            ]
+        };
+        
+        // 定义冰柜物品数据
+        const freezerItems = {
+            // 冰柜上层
+            top: [
+                { name: "牛肉饼", quantity: 7 },
+                { name: "芝麻汤圆", quantity: 2 },
+                { name: "龙井汤圆", quantity: 1 },
+                { name: "海蛎子", quantity: "2小包" },
+                { name: "袋饺子", quantity: 1 },
+                { name: "土豆饼", quantity: "" },
+                { name: "鸡排", quantity: 7 },
+                { name: "虾滑", quantity: 3 },
+                { name: "鸡翅", quantity: 2 },
+                { name: "手抓饼", quantity: 6 },
+                { name: "葱油饼", quantity: 1 }
+            ],
+            
+            // 冰柜下层上半
+            bottomTop: [
+                { name: "海螺片", quantity: "铁盒*1" },
+                { name: "乌鱼头", quantity: "铁盒*2" },
+                { name: "鲅鱼", quantity: "饭盒*1" },
+                { name: "鲅鱼馅", quantity: "6袋" },
+                { name: "扇贝丁", quantity: "2.5" },
+                { name: "羊蝎子", quantity: "" },
+                { name: "贡菜", quantity: "" },
+                { name: "羊肉", quantity: 1 },
+                { name: "肠", quantity: 5 },
+                { name: "鸡翅", quantity: "半袋*2" },
+                { name: "三文鱼", quantity: 1 }
+            ],
+            
+            // 冰柜下层下半
+            bottomBottom: [
+                { name: "偏口", quantity: "1包" },
+                { name: "小偏口", quantity: "黄袋*4" },
+                { name: "大头宝", quantity: "白袋" },
+                { name: "去年的黄花鱼", quantity: "" },
+                { name: "刀鱼", quantity: "透明袋*1" },
+                { name: "鲳鱼", quantity: "黑袋*2" },
+                { name: "乌鱼板", quantity: "铁袋*1" },
+                { name: "鱿鱼", quantity: "黑袋*1" },
+                { name: "海蛎子", quantity: 3 }
+            ],
+            
+            // 冰柜右侧下半
+            rightBottom: [
+                { name: "公鼻管", quantity: "透明袋" },
+                { name: "母鼻管", quantity: "长盒*2" },
+                { name: "虾", quantity: "大铁盒*1" },
+                { name: "虾", quantity: "长盒*1" },
+                { name: "北极甜虾", quantity: 1 },
+                { name: "海螺", quantity: "大塑料盒*1" },
+                { name: "大鸦片鱼块", quantity: "透明袋" },
+                { name: "刀鱼", quantity: "长盒*1" }
+            ],
+            
+            // 冰柜右侧上半
+            rightTop: [
+                { name: "小笔管", quantity: 1 },
+                { name: "牛肉片", quantity: 2 },
+                { name: "牛肉丸", quantity: "" },
+                { name: "三文鱼", quantity: "1小袋" },
+                { name: "玉米瓶子", quantity: "" },
+                { name: "芝士饼", quantity: 6 }
+            ]
+        };
+        
+        // 获取DOM元素
+        const appTabs = document.querySelectorAll('.app-tab');
+        const appContainers = document.querySelectorAll('.app-container');
+        const searchBox = document.getElementById('searchBox');
+        const clearSearchBtn = document.getElementById('clearSearch');
+        const searchResultsContainer = document.getElementById('search-results-container');
+        const searchResultsGrid = document.getElementById('search-results-grid');
+        const searchEmptyState = document.getElementById('search-empty-state');
+        
+        // 位置映射
+        const locationMap = {
+            'middle': '冷藏室（中层）',
+            'freezer1': '冷冻室第一层',
+            'freezer2': '冷冻室第二层',
+            'freezer3': '冷冻室第三层',
+            'top': '冰柜上层',
+            'bottomTop': '冰柜下层上半',
+            'bottomBottom': '冰柜下层下半',
+            'rightTop': '冰柜右侧上半',
+            'rightBottom': '冰柜右侧下半'
+        };
+        
+        // 位置简称映射（用于显示在物品上的小标签）
+        const locationShortMap = {
+            'middle': '冷藏',
+            'freezer1': '冷冻1',
+            'freezer2': '冷冻2',
+            'freezer3': '冷冻3',
+            'top': '冰柜上',
+            'bottomTop': '下上半',
+            'bottomBottom': '下下半',
+            'rightTop': '右上',
+            'rightBottom': '右下'
+        };
+        
+        // 生成物品HTML
+        function createItemElement(item, location) {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'item';
+            itemElement.dataset.name = item.name;
+            itemElement.dataset.quantity = item.quantity;
+            itemElement.dataset.location = location;
+            
+            const quantityDisplay = item.quantity ? `<div class="item-quantity">${item.quantity}</div>` : '';
+            const locationShort = locationShortMap[location] || location;
+            
+            itemElement.innerHTML = `
+                <div class="item-location">${locationShort}</div>
+                <div class="item-name">${item.name}</div>
+                ${quantityDisplay}
+            `;
+            
+            // 添加点击事件
+            itemElement.addEventListener('click', function(e) {
+                e.stopPropagation();
+                showItemDetail(item, location);
+                
+                // 添加选中效果
+                document.querySelectorAll('.item, .search-result-item').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+            
+            return itemElement;
+        }
+        
+        // 生成搜索结果HTML
+        function createSearchResultElement(item, location) {
+            const itemElement = document.createElement('div');
+            itemElement.className = 'search-result-item';
+            itemElement.dataset.name = item.name;
+            itemElement.dataset.quantity = item.quantity;
+            itemElement.dataset.location = location;
+            
+            const quantityDisplay = item.quantity ? `<div class="item-quantity">${item.quantity}</div>` : '';
+            const locationShort = locationShortMap[location] || location;
+            
+            itemElement.innerHTML = `
+                <div class="item-location">${locationShort}</div>
+                <div class="item-name">${item.name}</div>
+                ${quantityDisplay}
+            `;
+            
+            // 添加点击事件
+            itemElement.addEventListener('click', function(e) {
+                e.stopPropagation();
+                showItemDetail(item, location);
+                
+                // 添加选中效果
+                document.querySelectorAll('.item, .search-result-item').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+            });
+            
+            return itemElement;
+        }
+        
+        // 显示物品详情
+        function showItemDetail(item, location) {
+            const locationText = locationMap[location] || '未知位置';
+            
+            alert(`物品: ${item.name}\n数量: ${item.quantity || '未指定'}\n位置: ${locationText}`);
+        }
+        
+        // 初始化冰箱物品
+        function loadFridgeItems() {
+            // 加载冷藏室中层物品
+            const middleContainer = document.querySelector('#middle-category .item-list');
+            middleContainer.innerHTML = '';
+            fridgeItems.middle.forEach(item => {
+                middleContainer.appendChild(createItemElement(item, 'middle'));
+            });
+            
+            // 加载冷冻室第一层物品
+            const freezer1Container = document.querySelector('#freezer1-category .item-list');
+            freezer1Container.innerHTML = '';
+            fridgeItems.freezer1.forEach(item => {
+                freezer1Container.appendChild(createItemElement(item, 'freezer1'));
+            });
+            
+            // 加载冷冻室第二层物品
+            const freezer2Container = document.querySelector('#freezer2-category .item-list');
+            freezer2Container.innerHTML = '';
+            fridgeItems.freezer2.forEach(item => {
+                freezer2Container.appendChild(createItemElement(item, 'freezer2'));
+            });
+            
+            // 加载冷冻室第三层物品
+            const freezer3Container = document.querySelector('#freezer3-category .item-list');
+            freezer3Container.innerHTML = '';
+            fridgeItems.freezer3.forEach(item => {
+                freezer3Container.appendChild(createItemElement(item, 'freezer3'));
+            });
+        }
+        
+        // 初始化冰柜物品
+        function loadFreezerItems() {
+            // 加载冰柜上层物品
+            const topContainer = document.querySelector('#freezer-top-category .item-list');
+            topContainer.innerHTML = '';
+            freezerItems.top.forEach(item => {
+                topContainer.appendChild(createItemElement(item, 'top'));
+            });
+            
+            // 加载冰柜下层上半物品
+            const bottomTopContainer = document.querySelector('#freezer-bottom-top-category .item-list');
+            bottomTopContainer.innerHTML = '';
+            freezerItems.bottomTop.forEach(item => {
+                bottomTopContainer.appendChild(createItemElement(item, 'bottomTop'));
+            });
+            
+            // 加载冰柜下层下半物品
+            const bottomBottomContainer = document.querySelector('#freezer-bottom-bottom-category .item-list');
+            bottomBottomContainer.innerHTML = '';
+            freezerItems.bottomBottom.forEach(item => {
+                bottomBottomContainer.appendChild(createItemElement(item, 'bottomBottom'));
+            });
+            
+            // 加载冰柜右侧上半物品
+            const rightTopContainer = document.querySelector('#freezer-right-top-category .item-list');
+            rightTopContainer.innerHTML = '';
+            freezerItems.rightTop.forEach(item => {
+                rightTopContainer.appendChild(createItemElement(item, 'rightTop'));
+            });
+            
+            // 加载冰柜右侧下半物品
+            const rightBottomContainer = document.querySelector('#freezer-right-bottom-category .item-list');
+            rightBottomContainer.innerHTML = '';
+            freezerItems.rightBottom.forEach(item => {
+                rightBottomContainer.appendChild(createItemElement(item, 'rightBottom'));
+            });
+        }
+        
+        // 搜索功能
+        function setupSearch() {
+            searchBox.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase().trim();
+                
+                // 清空搜索结果
+                searchResultsGrid.innerHTML = '';
+                searchEmptyState.style.display = 'none';
+                
+                if (searchTerm === '') {
+                    // 隐藏搜索结果容器，显示正常分类
+                    searchResultsContainer.classList.remove('active');
+                    appContainers.forEach(container => {
+                        if (container.id === 'fridge-container' && document.querySelector('.app-tab.active').dataset.target === 'fridge') {
+                            container.classList.add('active');
+                        } else if (container.id === 'freezer-container' && document.querySelector('.app-tab.active').dataset.target === 'freezer') {
+                            container.classList.add('active');
+                        } else {
+                            container.classList.remove('active');
+                        }
+                    });
+                    return;
+                }
+                
+                // 显示搜索结果容器，隐藏正常分类
+                searchResultsContainer.classList.add('active');
+                appContainers.forEach(container => {
+                    container.classList.remove('active');
+                });
+                
+                // 搜索冰箱物品
+                Object.keys(fridgeItems).forEach(location => {
+                    fridgeItems[location].forEach(item => {
+                        if (item.name.toLowerCase().includes(searchTerm) || 
+                            (item.quantity && item.quantity.toString().toLowerCase().includes(searchTerm))) {
+                            searchResultsGrid.appendChild(createSearchResultElement(item, location));
+                        }
+                    });
+                });
+                
+                // 搜索冰柜物品
+                Object.keys(freezerItems).forEach(location => {
+                    freezerItems[location].forEach(item => {
+                        if (item.name.toLowerCase().includes(searchTerm) || 
+                            (item.quantity && item.quantity.toString().toLowerCase().includes(searchTerm))) {
+                            searchResultsGrid.appendChild(createSearchResultElement(item, location));
+                        }
+                    });
+                });
+                
+                // 如果没有搜索结果，显示空状态
+                if (searchResultsGrid.children.length === 0) {
+                    searchEmptyState.style.display = 'block';
+                } else {
+                    searchEmptyState.style.display = 'none';
+                }
+            });
+            
+            // 清除搜索
+            clearSearchBtn.addEventListener('click', function() {
+                searchBox.value = '';
+                searchBox.dispatchEvent(new Event('input'));
+                searchBox.focus();
+            });
+        }
+        
+        // 初始化标签切换
+        function setupTabSwitching() {
+            appTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 如果正在搜索，先清空搜索
+                    if (searchBox.value.trim() !== '') {
+                        searchBox.value = '';
+                        searchBox.dispatchEvent(new Event('input'));
+                    }
+                    
+                    const target = this.dataset.target;
+                    
+                    // 更新标签状态
+                    appTabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 显示对应的容器
+                    appContainers.forEach(container => {
+                        container.classList.remove('active');
+                    });
+                    
+                    document.getElementById(`${target}-container`).classList.add('active');
+                    
+                    // 滚动到顶部
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        }
+        
+        // 初始化分类折叠
+        function setupCategoryCollapse() {
+            document.querySelectorAll('.category-header').forEach(header => {
+                header.addEventListener('click', function() {
+                    const category = this.dataset.category;
+                    const content = document.getElementById(`${category}-category`);
+                    const toggleIcon = this.querySelector('.category-toggle');
+                    
+                    content.classList.toggle('collapsed');
+                    toggleIcon.classList.toggle('collapsed');
+                });
+            });
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFridgeItems();
+            loadFreezerItems();
+            setupSearch();
+            setupTabSwitching();
+            setupCategoryCollapse();
+            
+            // 添加初始提示
+            setTimeout(() => {
+                if (!localStorage.getItem('fridgeAppHintShown')) {
+                    alert('提示：在搜索框中输入关键词，搜索结果会直接显示物品位置。点击标签切换冰箱/冰柜，点击分类标题展开/折叠。');
+                    localStorage.setItem('fridgeAppHintShown', 'true');
+                }
+            }, 500);
+        });
+    </script>
+</body>
+</html>
